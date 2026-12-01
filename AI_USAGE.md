@@ -12,18 +12,22 @@
 | Planning | Turned the brief into a requirements list, data model, API surface, build order and a list of likely interview questions |
 | API (Django/DRF) | Models and constraints, role permission classes, serializers/validation, load/unload service with transactions, user admin, `seed_demo`, `snapshot_occupancy`, `/health/`, 27 Django tests |
 | UI (React/TS) | Pages, polling map, load/unload dialogs, dashboard chart, user admin, responsive layout, API client |
-| Playwright | Config, helpers and 18 tests |
+| Playwright | Config, helpers and 19 tests |
+| Later change | Replaced one-token-per-user with per-login session tokens (model, authentication class, migration, tests, doc updates) |
 | Docs | Drafts of the READMEs, DESIGN.md and this file |
 
 ## How the output was checked
 Things that were actually run during development:
-- **API:** `python manage.py test` – 27 tests passing (role matrix, load/unload rules, duplicates, constraint,
-  seed idempotency, user admin). A fresh-database run of `migrate --noinput`, `seed_demo` twice (counts unchanged:
+- **API:** `python manage.py test` – 32 tests passing (role matrix, load/unload rules, duplicates, constraint,
+  seed idempotency, user admin, session tokens: separate logins, single-session logout, revocation on reset or
+  deactivation, expiry). A fresh-database run of `migrate --noinput`, `seed_demo` twice (counts unchanged:
   3 users, 25 locations, 8 pallets, 6 history days), `runserver --noreload`, then `curl` against `/health/`, a
   technician hitting the dashboard (403), loading an occupied cell (409) and a CORS preflight.
 - **UI:** `tsc --noEmit` and `npm run build` pass. The running app was driven in a browser: login, load a pallet,
   see it occupied with details, confirmed unload, dashboard, users page, and a 375 px mobile view.
-- **Playwright:** 18 passed on two consecutive runs against live servers. A deliberate negative check (wrong
+- **Playwright:** the first 18 tests passed on two consecutive runs against live servers; after the session-token
+  change the suite (now 19 tests) passed once more against restarted servers with the existing local database
+  migrated. A deliberate negative check (wrong
   password via environment) made the login test fail, to confirm the assertions are not vacuous.
 
 ## Concrete problems found and corrected
@@ -44,7 +48,7 @@ Things that were actually run during development:
 - The Playwright suite has not been run against the hosted deployment, only locally.
 - Concurrency safety relies on a row lock (Postgres) and unique constraints; only the sequential "cell just taken"
   case is tested, not truly simultaneous requests.
-- Some design choices (single token per user, admin-only-from-seed, UTC day boundaries) are my reading of an open
+- Some design choices (admin-only-from-seed, UTC day boundaries, 7-day session lifetime) are my reading of an open
   brief; they are documented in DESIGN.md and I can change them.
 
 ## Candidate declaration – to be completed by the submitter

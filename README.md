@@ -68,7 +68,8 @@ npm test
 ```
 Windows PowerShell: use `$env:NAME = "value"` instead of `export`.
 
-**What is covered (18 tests, `tests/`):** login form (bad and good credentials); auditor read-only in UI and API
+**What is covered (19 tests, `tests/`):** login form (bad and good credentials); two logins of one user get separate
+sessions and signing out of one leaves the other working; auditor read-only in UI and API
 (403); technician blocked from dashboard/users in UI and API; unauthenticated 401; load → occupied with details →
 confirmed unload; client-side validation; duplicate pallet number; load into a cell another session just filled
 (409, nothing overwritten); API rules (transfer point, unknown cell, bad quantity, empty unload); admin creates a
@@ -80,14 +81,15 @@ numbers vs the API, chart and 7-day table; shuttle values; mobile (375 px) layou
 after each test. They run serially (one worker) because they share one database. Each run leaves behind one
 disabled `pw_user_<runid>` account (users can be deactivated, not deleted).
 
-**Recorded results** (local, SQLite, Chromium, demo data freshly seeded): **18 passed, 0 failed, 0 skipped**, about
-51–56 s, two consecutive runs on the same database. I also confirmed a test fails when it should (login test with a
-wrong password). Not yet run against the hosted deployment – see below.
+**Recorded results** (local, SQLite, Chromium, demo data freshly seeded): **19 passed, 0 failed, 0 skipped** (about
+1–2 minutes, depending on machine load), run after the per-session-token change. Before that change the earlier 18
+tests passed on two consecutive runs on the same database. I also confirmed a test fails when it should (login test
+with a wrong password). Not yet run against the hosted deployment – see below.
 
 ## Known limitations
 - **Hosting:** `TODO – fill in once deployed` (provider, URLs, date verified). Until it is verified, treat the hosted demo as unconfirmed.
-- **Single token per user:** logging out (or removing access / resetting a password) revokes that user's token, which
-  signs them out of all their sessions.
+- **Sessions:** each login has its own token (7-day lifetime), so logging out affects only that device. Removing a
+  user's access or resetting their password ends all of their sessions. There is no "sign out everywhere" button.
 - **Polling, not push:** the map refreshes every 3 s; the dashboard every 5 s (history 15 s).
 - **Dashboard history is sample data** for the six days before "today"; only today's value is live. See DESIGN.md.
 - Admin accounts exist only through `seed_demo`; the API can create auditors and technicians but not admins, and

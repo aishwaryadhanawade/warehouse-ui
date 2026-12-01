@@ -21,8 +21,9 @@ Browser (React + TS + MUI + TanStack Query)  --HTTPS/JSON, Authorization: Token-
   (all state changes, in transactions), `views.py` (thin), `exceptions.py` (uniform error body).
 - **Auth:** DRF token auth. Two origins (UI and API) make cookie sessions need CORS-with-credentials, SameSite and CSRF
   handling; a header token avoids that and can be revoked server-side. Trade-off: the token sits in `localStorage`
-  (readable by XSS; the UI renders no raw HTML). One token per user, so logout/deactivation/password reset signs the
-  user out everywhere.
+  (readable by XSS; the UI renders no raw HTML). **Each login creates its own token** (`SessionToken` row, 160-bit
+  random key, 7-day lifetime checked on every request), so logging out of one device leaves the user's other devices
+  signed in. Deactivation and password reset delete all of the user's tokens.
 
 ## 3. Data model
 | Table | Notes |
@@ -73,7 +74,7 @@ map keeps its last known state with a warning. A 401 on a protected call clears 
 
 **Users:** username unique (case-insensitive); password ≥ 10 chars plus Django's common/numeric checks; roles limited to
 auditor/technician. Admin accounts cannot be demoted or deactivated via the API (prevents lock-out). Deactivating a
-user or resetting their password deletes their token, so access ends immediately.
+user or resetting their password deletes all of their session tokens, so access ends immediately.
 
 **Login:** generic error for wrong password and for deactivated accounts; throttled at 60/min per client.
 
@@ -106,9 +107,9 @@ warehouse, and adds history only for missing dates. It never deletes data and th
 | Keep unloaded pallets | Delete rows | Auditor can inspect history; identifiers reusable via partial constraints |
 | Seeded history | Derive from events | Needed to show a 7-day chart on a fresh database; documented as synthetic |
 | MUI | Custom CSS | Accessible components, faster to build; larger bundle |
-| Single token per user | Token per session | Simplicity; side effect: logout signs out all sessions |
+| Token per login, 7-day expiry | One token per user | Logout affects one device only; costs one extra table and an expiry check. Expired rows are pruned at the user's next login, not by a scheduled job |
 
 ## 10. Deferred work
-Per-session tokens or httpOnly cookies; SSE/WebSocket updates; pagination and richer pallet filters; users changing
+httpOnly cookies instead of `localStorage`; a "sign out everywhere" action and a session list; SSE/WebSocket updates; pagination and richer pallet filters; users changing
 their own password; scheduled snapshots wired to a real scheduler; an audit-log screen using `StockEvent`; code
 splitting; a parallel-HTTP concurrency test; cross-browser and accessibility audits; CI running both test suites.

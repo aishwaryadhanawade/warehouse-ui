@@ -19,6 +19,34 @@ test('login form: bad password is rejected, good credentials reach the map', asy
   await expect(page.getByTestId('warehouse-grid')).toBeVisible();
 });
 
+test('signing out of one session leaves the same user signed in elsewhere', async ({ browser }) => {
+  const { username, password } = credentials('technician');
+  const signIn = async () => {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await page.goto('/login');
+    await page.getByLabel('Username').fill(username);
+    await page.getByLabel('Password').fill(password);
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page.getByTestId('current-user')).toContainText(username);
+    return { context, page };
+  };
+  const phone = await signIn();
+  const laptop = await signIn();
+  const token = (p: typeof phone) => p.page.evaluate(() => localStorage.getItem('wms_token'));
+  expect(await token(phone)).not.toBe(await token(laptop)); // each login has its own token
+
+  await phone.page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(phone.page).toHaveURL(/\/login$/);
+
+  // The other session keeps working, including after a reload.
+  await laptop.page.reload();
+  await expect(laptop.page.getByTestId('current-user')).toContainText(username);
+  await expect(laptop.page.getByTestId('warehouse-grid')).toBeVisible();
+  await phone.context.close();
+  await laptop.context.close();
+});
+
 test.describe('auditor is read-only', () => {
   test('UI offers no load/unload, but shows pallet details and the dashboard link', async ({ page, request }) => {
     const [cell] = await freeCells(request, 1);
