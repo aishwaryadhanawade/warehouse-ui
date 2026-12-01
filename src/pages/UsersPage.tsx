@@ -1,13 +1,42 @@
+import Visibility from '@mui/icons-material/Visibility';
+import VisibilityOff from '@mui/icons-material/VisibilityOff';
 import {
-  Alert, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Paper, Select, Snackbar, Stack,
-  Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography,
+  Alert, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, InputAdornment, MenuItem, Paper,
+  Select, Snackbar, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography,
 } from '@mui/material';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { api, fieldError, generalError } from '../api/client';
 import type { User } from '../types';
 
-type Dlg = { kind: 'create' } | { kind: 'reset'; user: User } | null;
+const MIN_PASSWORD = 10;
+
+// Password field with a show/hide toggle, so a 10+ character password can be checked before it is saved.
+function PasswordField(props: React.ComponentProps<typeof TextField>) {
+  const [show, setShow] = useState(false);
+  return (
+    <TextField
+      {...props}
+      type={show ? 'text' : 'password'}
+      slotProps={{
+        input: {
+          endAdornment: (
+            <InputAdornment position="end">
+              <IconButton
+                edge="end" aria-label={show ? 'Hide characters' : 'Show characters'} onClick={() => setShow((v) => !v)}
+                onMouseDown={(e) => e.preventDefault()}
+              >
+                {show ? <VisibilityOff /> : <Visibility />}
+              </IconButton>
+            </InputAdornment>
+          ),
+        },
+      }}
+    />
+  );
+}
+
+type Dlg = { kind: 'create' } | { kind: 'reset'; user: User } | { kind: 'remove'; user: User } | null;
 
 export default function UsersPage() {
   const qc = useQueryClient();
@@ -83,7 +112,9 @@ export default function UsersPage() {
                         {!isAdmin && (
                           <Button
                             size="small" color={u.is_active ? 'error' : 'primary'}
-                            onClick={() => patch.mutate({ id: u.id, body: { is_active: !u.is_active } })}
+                            onClick={() =>
+                              u.is_active ? setDlg({ kind: 'remove', user: u }) : patch.mutate({ id: u.id, body: { is_active: true } })
+                            }
                           >
                             {u.is_active ? 'Remove access' : 'Restore access'}
                           </Button>
@@ -115,6 +146,27 @@ export default function UsersPage() {
           setNotice(`Password for ${name} reset.`);
         }}
       />
+      <Dialog open={dlg?.kind === 'remove'} onClose={() => setDlg(null)} fullWidth maxWidth="xs" aria-labelledby="remove-title">
+        <DialogTitle id="remove-title">Remove access?</DialogTitle>
+        <DialogContent>
+          <Typography>
+            {dlg?.kind === 'remove' ? dlg.user.username : ''} will be signed out everywhere and will not be able to sign in
+            again until access is restored.
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setDlg(null)}>Cancel</Button>
+          <Button
+            color="error" variant="contained" data-testid="confirm-remove"
+            onClick={() => {
+              if (dlg?.kind === 'remove') patch.mutate({ id: dlg.user.id, body: { is_active: false } });
+              setDlg(null);
+            }}
+          >
+            Remove access
+          </Button>
+        </DialogActions>
+      </Dialog>
       <Snackbar open={!!notice} autoHideDuration={5000} onClose={() => setNotice(undefined)}>
         <Alert severity="success" variant="filled" data-testid="notice">
           {notice}
@@ -136,26 +188,32 @@ function CreateUserDialog({ open, onClose, onDone }: { open: boolean; onClose: (
       onDone(u.username);
     },
   });
+  const [clientErrors, setClientErrors] = useState<{ username?: string; password?: string }>({});
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    m.mutate();
+    const errs: { username?: string; password?: string } = {};
+    if (!username.trim()) errs.username = 'Required';
+    if (password.length < MIN_PASSWORD) errs.password = `At least ${MIN_PASSWORD} characters`;
+    setClientErrors(errs);
+    if (!errs.username && !errs.password) m.mutate();
   };
   const general = generalError(m.error, ['username', 'password', 'role']);
+  const uErr = clientErrors.username ?? fieldError(m.error, 'username');
+  const pErr = clientErrors.password ?? fieldError(m.error, 'password');
   return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs" TransitionProps={{ onExited: () => m.reset() }}>
-      <form onSubmit={submit}>
+    <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs" TransitionProps={{ onExited: () => { m.reset(); setClientErrors({}); } }}>
+      <form onSubmit={submit} noValidate>
         <DialogTitle>New user</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ mt: 1 }}>
             {general && <Alert severity="error">{general}</Alert>}
             <TextField
               label="Username" value={username} onChange={(e) => setUsername(e.target.value)} required autoFocus
-              error={!!fieldError(m.error, 'username')} helperText={fieldError(m.error, 'username')}
+              error={!!uErr} helperText={uErr}
             />
-            <TextField
-              label="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required
-              autoComplete="new-password" error={!!fieldError(m.error, 'password')}
-              helperText={fieldError(m.error, 'password') ?? 'At least 10 characters'}
+            <PasswordField
+              label="Password" value={password} onChange={(e) => setPassword(e.target.value)} required
+              autoComplete="new-password" error={!!pErr} helperText={pErr ?? `At least ${MIN_PASSWORD} characters`}
             />
             <TextField select label="Role" value={role} onChange={(e) => setRole(e.target.value as typeof role)}>
               <MenuItem value="technician">technician</MenuItem>
@@ -183,20 +241,23 @@ function ResetDialog({ user, onClose, onDone }: { user?: User; onClose: () => vo
       onDone(user!.username);
     },
   });
+  const [short, setShort] = useState(false);
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    m.mutate();
+    const bad = password.length < MIN_PASSWORD;
+    setShort(bad);
+    if (!bad) m.mutate();
   };
   return (
-    <Dialog open={!!user} onClose={onClose} fullWidth maxWidth="xs" TransitionProps={{ onExited: () => m.reset() }}>
-      <form onSubmit={submit}>
+    <Dialog open={!!user} onClose={onClose} fullWidth maxWidth="xs" TransitionProps={{ onExited: () => { m.reset(); setShort(false); } }}>
+      <form onSubmit={submit} noValidate>
         <DialogTitle>Reset password{user ? ` for ${user.username}` : ''}</DialogTitle>
         <DialogContent>
-          <TextField
-            label="New password" type="password" value={password} onChange={(e) => setPassword(e.target.value)}
+          <PasswordField
+            label="New password" value={password} onChange={(e) => setPassword(e.target.value)}
             fullWidth required autoFocus autoComplete="new-password" sx={{ mt: 1 }}
-            error={!!fieldError(m.error, 'password')}
-            helperText={fieldError(m.error, 'password') ?? generalError(m.error, ['password']) ?? 'At least 10 characters. The user is signed out everywhere.'}
+            error={short || !!fieldError(m.error, 'password')}
+            helperText={(short ? `At least ${MIN_PASSWORD} characters` : undefined) ?? fieldError(m.error, 'password') ?? generalError(m.error, ['password']) ?? 'At least 10 characters. The user is signed out everywhere.'}
           />
         </DialogContent>
         <DialogActions>

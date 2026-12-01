@@ -12,7 +12,7 @@
 | Planning | Turned the brief into a requirements list, data model, API surface, build order and a list of likely interview questions |
 | API (Django/DRF) | Models and constraints, role permission classes, serializers/validation, load/unload service with transactions, user admin, `seed_demo`, `snapshot_occupancy`, `/health/`, 27 Django tests |
 | UI (React/TS) | Pages, polling map, load/unload dialogs, dashboard chart, user admin, responsive layout, API client |
-| Playwright | Config, helpers and 21 tests |
+| Playwright | Config, helpers and 23 tests |
 | Later change | Replaced one-token-per-user with per-login session tokens (model, authentication class, migration, tests, doc updates) |
 | Docs | Drafts of the READMEs, DESIGN.md and this file |
 
@@ -44,8 +44,8 @@ Things that were actually run during development:
 - Messy inline imports and a leftover conditional in `LocationDetailView` from the first draft were cleaned up.
 
 ## Remaining uncertainty
-- Hosted deployment: `TODO – state honestly whether it was deployed and verified, and when.`
-- The Playwright suite has not been run against the hosted deployment, only locally.
+- Hosted deployment: Deployed on 2026-12-01 (Vercel for the UI, Render plus Render Postgres for the API). I checked it by hand that day: `/health/`, CORS, and a technician sign-in with the map, shuttle page and a blocked `/dashboard`. The auditor and admin accounts were not covered in that manual pass.
+- The Playwright suite has been run locally only; no result against the hosted deployment is recorded here.
 - Concurrency safety relies on a row lock (Postgres) and unique constraints; only the sequential "cell just taken"
   case is tested, not truly simultaneous requests.
 - Some design choices (admin-only-from-seed, UTC day boundaries, 7-day session lifetime) are my reading of an open
@@ -58,7 +58,7 @@ section unedited.`
 
 ## Later change: tester review
 After the hosted demo was up, a manual tester-style pass found three usability issues, fixed afterwards: dates were
-shown as an ambiguous `01/12/2026` with no timezone (now `1 Dec 2026, 09:37 UTC`); a sleeping free-tier server made login
+shown as an ambiguous `01/12/2026` with no timezone (now `1 Dec 2026, 09:37 GMT+5:30` in the viewer's own timezone); a sleeping free-tier server made login
 look frozen (a "server is waking up" notice appears after 4 s); and the map did not show which pallet is where (each
-occupied cell now shows its pallet number). Client-side validation was also tightened to match the API's identifier
-rule. Two tests were added (21 total, all passing locally).
+occupied cell now shows its pallet number). The user forms now use inline validation a show/hide password toggle and a confirmation before removing access, and load-form validation was tightened to match the API's identifier
+rule. Two tests were added (23 total, all passing locally).

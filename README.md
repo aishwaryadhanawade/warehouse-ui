@@ -7,7 +7,7 @@ one pallet each). It talks to a Django REST Framework API (separate repository).
 |---|---|
 | UI repository | https://github.com/aishwaryadhanawade/warehouse-ui (this repo) |
 | API repository | https://github.com/aishwaryadhanawade/warehouse-api – setup in its [README.md](https://github.com/aishwaryadhanawade/warehouse-api#readme) |
-| Hosted UI / API | `TODO: https://…` / `TODO: https://…` (browser login URL: `<hosted UI>/login`) |
+| Hosted UI / API | https://warehouse-ui-nu.vercel.app / https://warehouse-api-n3py.onrender.com (browser login URL: https://warehouse-ui-nu.vercel.app/login; API health: https://warehouse-api-n3py.onrender.com/health/) |
 | Design | [DESIGN.md](DESIGN.md) |
 | AI usage | [AI_USAGE.md](AI_USAGE.md) |
 
@@ -68,7 +68,7 @@ npm test
 ```
 Windows PowerShell: use `$env:NAME = "value"` instead of `export`.
 
-**What is covered (21 tests, `tests/`):** login form (bad and good credentials); two logins of one user get separate
+**What is covered (23 tests, `tests/`):** login form (bad and good credentials); two logins of one user get separate
 sessions and signing out of one leaves the other working; auditor read-only in UI and API
 (403); technician blocked from dashboard/users in UI and API; unauthenticated 401; load → occupied with details →
 confirmed unload; client-side validation; duplicate pallet number; load into a cell another session just filled
@@ -81,13 +81,13 @@ numbers vs the API, chart and 7-day table; shuttle values; mobile (375 px) layou
 after each test. They run serially (one worker) because they share one database. Each run leaves behind one
 disabled `pw_user_<runid>` account (users can be deactivated, not deleted).
 
-**Recorded results** (local, SQLite, Chromium, demo data freshly seeded): **21 passed, 0 failed, 0 skipped** (about
+**Recorded results** (local, SQLite, Chromium, demo data freshly seeded): **23 passed, 0 failed, 0 skipped** (about
 1–2 minutes, depending on machine load), run after the per-session-token change. Before that change the earlier 18
 tests passed on two consecutive runs on the same database. I also confirmed a test fails when it should (login test
 with a wrong password). Not yet run against the hosted deployment – see below.
 
 ## Known limitations
-- **Hosting:** `TODO – fill in once deployed` (provider, URLs, date verified). Until it is verified, treat the hosted demo as unconfirmed.
+- **Hosting:** UI on Vercel (static build), API on Render (free web service) with a Render free Postgres database. Deployed and manually checked on 2026-12-01: API `/health/` returns ok, CORS allows the UI origin, and a technician sign-in, map, shuttle page and role redirect worked. The Playwright suite has not been recorded against the hosted site in this document. Free tiers sleep when idle (first request can take up to a minute), and the free Render database expires after about 30 days.
 - **Sessions:** each login has its own token (7-day lifetime), so logging out affects only that device. Removing a
   user's access or resetting their password ends all of their sessions. There is no "sign out everywhere" button.
 - **Polling, not push:** the map refreshes every 3 s; the dashboard every 5 s (history 15 s).

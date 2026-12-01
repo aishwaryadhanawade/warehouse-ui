@@ -28,6 +28,7 @@ test('admin creates a user, who can sign in; removing access locks them out', as
 
   // Admin removes access: status flips, and the existing session stops working at once.
   await row.getByRole('button', { name: 'Remove access' }).click();
+  await page.getByTestId('confirm-remove').click(); // removal asks for confirmation first
   await expect(row).toContainText('Removed');
   const stale = await request.get(`${API}/api/locations/`, { headers: { Authorization: `Token ${token}` } });
   expect(stale.status()).toBe(401);
@@ -46,4 +47,30 @@ test('admin API: weak password and duplicate username rejected; admin accounts a
   const admin = users.find((u) => u.role === 'admin')!;
   const res = await apiAs(request, 'admin', 'patch', `/api/users/${admin.id}/`, { is_active: false });
   expect(res.status()).toBe(409); // nobody can lock the admins out
+});
+
+test('new-user form explains problems inline and can reveal the password', async ({ page, request }) => {
+  await signedIn(page, request, 'admin', '/users');
+  await page.getByTestId('open-create-user').click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'Create' }).click();
+  await expect(dialog.getByText('Required')).toBeVisible();
+  await expect(dialog.getByText('At least 10 characters')).toBeVisible();
+
+  const password = dialog.getByLabel('Password');
+  await expect(password).toHaveAttribute('type', 'password');
+  await dialog.getByRole('button', { name: 'Show characters' }).click();
+  await expect(password).toHaveAttribute('type', 'text');
+  await expect(dialog).toBeVisible(); // nothing was created; no user was sent to the API
+});
+
+test('cancelling the remove-access confirmation changes nothing', async ({ page, request }) => {
+  await signedIn(page, request, 'admin', '/users');
+  const row = page.getByTestId('user-row-demo_technician');
+  await row.getByRole('button', { name: 'Remove access' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('demo_technician will be signed out everywhere');
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(row).toContainText('Active'); // demo account untouched
 });
