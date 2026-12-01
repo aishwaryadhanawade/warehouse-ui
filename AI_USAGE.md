@@ -12,7 +12,7 @@
 | Planning | Turned the brief into a requirements list, data model, API surface, build order and a list of likely interview questions |
 | API (Django/DRF) | Models and constraints, role permission classes, serializers/validation, load/unload service with transactions, user admin, `seed_demo`, `snapshot_occupancy`, `/health/`, 27 Django tests |
 | UI (React/TS) | Pages, polling map, load/unload dialogs, dashboard chart, user admin, responsive layout, API client |
-| Playwright | Config, helpers and 19 tests |
+| Playwright | Config, helpers and 21 tests |
 | Later change | Replaced one-token-per-user with per-login session tokens (model, authentication class, migration, tests, doc updates) |
 | Docs | Drafts of the READMEs, DESIGN.md and this file |
 
@@ -55,3 +55,10 @@ Things that were actually run during development:
 `TODO: In your own words, write what you personally reviewed, ran and changed, and confirm you can explain the
 authentication flow, the load/unload transaction and the Playwright setup without AI assistance. Do not submit this
 section unedited.`
+
+## Later change: tester review
+After the hosted demo was up, a manual tester-style pass found three usability issues, fixed afterwards: dates were
+shown as an ambiguous `01/12/2026` with no timezone (now `1 Dec 2026, 09:37 UTC`); a sleeping free-tier server made login
+look frozen (a "server is waking up" notice appears after 4 s); and the map did not show which pallet is where (each
+occupied cell now shows its pallet number). Client-side validation was also tightened to match the API's identifier
+rule. Two tests were added (21 total, all passing locally).

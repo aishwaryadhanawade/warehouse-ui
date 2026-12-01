@@ -44,6 +44,7 @@ export default function WarehouseGrid({ cells, selected, onSelect }: Props) {
                 data-testid={`cell-${cell.code}`}
                 data-state={cell.state}
                 aria-label={`Location ${cell.code}: ${description}`}
+                title={cell.state === 'occupied' && cell.pallet ? `${cell.pallet.pallet_number} · ${cell.pallet.item_name}` : undefined}
                 aria-pressed={selected === cell.code}
                 onClick={() => onSelect(cell.code)}
                 sx={{
@@ -58,6 +59,18 @@ export default function WarehouseGrid({ cells, selected, onSelect }: Props) {
                 </Typography>
                 <Icon sx={{ fontSize: { xs: 16, sm: 22 } }} />
                 <Typography sx={{ fontSize: { xs: '0.6rem', sm: '0.75rem' }, lineHeight: 1.1 }}>{label}</Typography>
+                {cell.state === 'occupied' && cell.pallet && (
+                  <Typography
+                    data-testid={`pallet-in-${cell.code}`}
+                    noWrap
+                    sx={{
+                      fontSize: { xs: '0.55rem', sm: '0.72rem' }, lineHeight: 1.1, fontWeight: 700,
+                      maxWidth: '100%', px: 0.25, bgcolor: 'rgba(0,0,0,0.28)', borderRadius: 0.5,
+                    }}
+                  >
+                    {cell.pallet.pallet_number}
+                  </Typography>
+                )}
               </ButtonBase>
             );
           }),

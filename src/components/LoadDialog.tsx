@@ -54,8 +54,12 @@ export default function LoadDialog({ open, cells, initialLocation, onClose, onLo
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const errs: Record<string, string> = {};
+    const ident = /^[A-Za-z0-9][A-Za-z0-9._-]*$/; // same rule as the API
+    const idHint = 'Letters, digits, . _ - only; must start with a letter or digit';
     if (!form.pallet_number.trim()) errs.pallet_number = 'Required';
+    else if (!ident.test(form.pallet_number.trim())) errs.pallet_number = idHint;
     if (!form.barcode.trim()) errs.barcode = 'Required';
+    else if (!ident.test(form.barcode.trim())) errs.barcode = idHint;
     if (!form.item_name.trim()) errs.item_name = 'Required';
     const qty = Number(form.quantity);
     if (!Number.isInteger(qty) || qty < 1 || qty > 10000) errs.quantity = 'Whole number from 1 to 10000';

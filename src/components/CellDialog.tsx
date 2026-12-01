@@ -4,6 +4,7 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { api, generalError } from '../api/client';
+import { fmtDateTime } from '../format';
 import type { Cell, Pallet } from '../types';
 
 interface Props {
@@ -14,7 +15,7 @@ interface Props {
   onUnloaded: (pallet: Pallet) => void;
 }
 
-const fmt = (iso: string | null) => (iso ? new Date(iso).toLocaleString() : '—');
+const fmt = fmtDateTime;
 
 /** Details for the selected location. Reads from live (polled) data so it never goes stale. */
 export default function CellDialog({ cell, canOperate, onClose, onLoadHere, onUnloaded }: Props) {

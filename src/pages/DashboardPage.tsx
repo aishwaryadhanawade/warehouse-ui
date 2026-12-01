@@ -6,9 +6,10 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { api, generalError } from '../api/client';
+import { fmtDateTime } from '../format';
 import type { HistoryPoint, Pallet, Summary } from '../types';
 
-const fmt = (iso: string | null) => (iso ? new Date(iso).toLocaleString() : '—');
+const fmt = fmtDateTime;
 
 function Stat({ label, value, id }: { label: string; value: string | number; id: string }) {
   return (

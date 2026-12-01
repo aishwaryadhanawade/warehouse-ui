@@ -5,8 +5,8 @@ one pallet each). It talks to a Django REST Framework API (separate repository).
 
 | | |
 |---|---|
-| UI repository | `TODO: https://github.com/<you>/warehouse-ui` (this repo) |
-| API repository | `TODO: https://github.com/<you>/warehouse-api` – setup in its `README.md` |
+| UI repository | https://github.com/aishwaryadhanawade/warehouse-ui (this repo) |
+| API repository | https://github.com/aishwaryadhanawade/warehouse-api – setup in its [README.md](https://github.com/aishwaryadhanawade/warehouse-api#readme) |
 | Hosted UI / API | `TODO: https://…` / `TODO: https://…` (browser login URL: `<hosted UI>/login`) |
 | Design | [DESIGN.md](DESIGN.md) |
 | AI usage | [AI_USAGE.md](AI_USAGE.md) |
@@ -68,7 +68,7 @@ npm test
 ```
 Windows PowerShell: use `$env:NAME = "value"` instead of `export`.
 
-**What is covered (19 tests, `tests/`):** login form (bad and good credentials); two logins of one user get separate
+**What is covered (21 tests, `tests/`):** login form (bad and good credentials); two logins of one user get separate
 sessions and signing out of one leaves the other working; auditor read-only in UI and API
 (403); technician blocked from dashboard/users in UI and API; unauthenticated 401; load → occupied with details →
 confirmed unload; client-side validation; duplicate pallet number; load into a cell another session just filled
@@ -81,7 +81,7 @@ numbers vs the API, chart and 7-day table; shuttle values; mobile (375 px) layou
 after each test. They run serially (one worker) because they share one database. Each run leaves behind one
 disabled `pw_user_<runid>` account (users can be deactivated, not deleted).
 
-**Recorded results** (local, SQLite, Chromium, demo data freshly seeded): **19 passed, 0 failed, 0 skipped** (about
+**Recorded results** (local, SQLite, Chromium, demo data freshly seeded): **21 passed, 0 failed, 0 skipped** (about
 1–2 minutes, depending on machine load), run after the per-session-token change. Before that change the earlier 18
 tests passed on two consecutive runs on the same database. I also confirmed a test fails when it should (login test
 with a wrong password). Not yet run against the hosted deployment – see below.

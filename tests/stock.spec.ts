@@ -52,6 +52,29 @@ test.describe('load and unload (technician)', () => {
     await expect(dialog).toBeVisible(); // still open, nothing was loaded
   });
 
+  test('bad identifiers and out-of-range quantities are explained in the form', async ({ page, request }) => {
+    await signedIn(page, request, 'technician');
+    await page.getByTestId('open-load').click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Pallet number').fill('bad id!');
+    await dialog.getByLabel('Barcode').fill('-starts-with-dash');
+    await dialog.getByLabel('Item / product name').fill('x');
+    await dialog.getByLabel('Quantity').fill('10001');
+    await dialog.getByRole('button', { name: 'Load pallet' }).click();
+    await expect(dialog.getByText('Letters, digits, . _ - only')).toHaveCount(2);
+    await expect(dialog.getByText('Whole number from 1 to 10000')).toBeVisible();
+    await dialog.getByLabel('Quantity').fill('1.5');
+    await dialog.getByRole('button', { name: 'Load pallet' }).click();
+    await expect(dialog.getByText('Whole number from 1 to 10000')).toBeVisible();
+  });
+
+  test('map shows which pallet is in each occupied cell at a glance', async ({ page, request }) => {
+    const [cell] = await freeCells(request, 1);
+    const { id } = await apiLoad(request, cell);
+    await signedIn(page, request, 'auditor');
+    await expect(page.getByTestId(`pallet-in-${cell}`)).toHaveText(id);
+  });
+
   test('server rejects a duplicate pallet number and the dialog explains why', async ({ page, request }) => {
     const [first, second] = await freeCells(request, 2);
     const { id } = await apiLoad(request, first);
