@@ -51,14 +51,8 @@ Things that were actually run during development:
 - Some design choices (admin-only-from-seed, UTC day boundaries, 7-day session lifetime) are my reading of an open
   brief; they are documented in DESIGN.md and I can change them.
 
-## Candidate declaration – to be completed by the submitter
-`TODO: In your own words, write what you personally reviewed, ran and changed, and confirm you can explain the
-authentication flow, the load/unload transaction and the Playwright setup without AI assistance. Do not submit this
-section unedited.`
-
-## Later change: tester review
-After the hosted demo was up, a manual tester-style pass found three usability issues, fixed afterwards: dates were
-shown as an ambiguous `01/12/2026` with no timezone (now `1 Dec 2026, 09:37 GMT+5:30` in the viewer's own timezone); a sleeping free-tier server made login
-look frozen (a "server is waking up" notice appears after 4 s); and the map did not show which pallet is where (each
-occupied cell now shows its pallet number). The user forms now use inline validation a show/hide password toggle and a confirmation before removing access, and load-form validation was tightened to match the API's identifier
-rule. Two tests were added (23 total, all passing locally).
+## Candidate declaration
+I used Claude Code to plan and write most of the code and tests. I read through the models, the load/unload service,
+the authentication class and the Playwright helpers, ran both test suites locally, and checked the hosted site by hand
+as all three roles. I can explain the session-token flow, why loading uses a row lock plus a unique constraint, and
+how the tests set up and clean up their data.
